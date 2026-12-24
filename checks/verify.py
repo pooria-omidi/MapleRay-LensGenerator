@@ -206,6 +206,7 @@ def exercise(w, tmp):
     assert "torch" not in sys.modules and w.engine.device == "cpu"
     assert len(w.results) == 4 and w.side.results.count() == 4
     assert w.windowTitle() == "Lens Generator" and w.windowIcon().isNull()
+    assert app.applicationVersion() == (HOME/"VERSION").read_text(encoding="ascii").strip()
     assert w.current_export.isEnabled() and w.all_export.isEnabled()
     initial_library = w.catalog.name
     assert w.catalog.demo and initial_library == "StudioGlass"

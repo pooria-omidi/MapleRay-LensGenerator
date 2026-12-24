@@ -158,7 +158,7 @@ class Studio(QMainWindow):
     def about_dialog(self):
         info = QMessageBox(self)
         info.setWindowTitle("About Lens Generator")
-        info.setText("Lens Generator")
+        info.setText(f"Lens Generator {QApplication.applicationVersion()}")
         info.setInformativeText("Infinite conjugates only. The object is at infinity. "
             "The lens is centered and uses spherical or plane refracting surfaces in air.\n\n"
             "MapleRay traces F, d and C rays through the physical stop. "
@@ -363,6 +363,7 @@ def application():
     QLocale.setDefault(QLocale(QLocale.English, QLocale.UnitedStates))
     app = QApplication(sys.argv)
     app.setApplicationName("Lens Generator")
+    app.setApplicationVersion((HERE / "VERSION").read_text(encoding="ascii").strip())
     app.setStyle("Fusion")
     app.setFont(font(13))
     app.setStyleSheet(STYLE)

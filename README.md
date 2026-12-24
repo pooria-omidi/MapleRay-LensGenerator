@@ -1,5 +1,7 @@
 # MapleRay-LensGenerator
 
+**[v0.1.0](https://github.com/XekBao/MapleRay-LensGenerator/tree/v0.1.0)** · [Changelog](CHANGELOG.md) · Windows x64
+
 Generate lens prescriptions on CPU or NVIDIA CUDA, inspect ray paths in a Python desktop app and export verified optical training data.
 
 **Optical scope** — This release supports **infinite-conjugate, centered spherical refractive systems only**. The object is at infinity. All fields and wavelengths share one fixed image plane during verification. Plane interfaces, cemented elements, air gaps and front or internal circular stops are supported. Finite object distances, aspheres, mirrors, tilted or decentered elements and freeforms are unsupported.
