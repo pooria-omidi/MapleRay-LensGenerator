@@ -1,0 +1,2 @@
+# NVIDIA CUDA 12.8 driver required. No PyTorch dependency.
+nvidia-cuda-nvrtc-cu12==12.8.93

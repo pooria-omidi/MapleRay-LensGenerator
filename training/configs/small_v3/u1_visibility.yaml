@@ -1,0 +1,19 @@
+{
+  "schema":"optical.visibility.u1.1",
+  "default":"deny",
+  "scale_mm":100.0,
+  "audit_only":["provenance","source_id","grade","material_name","history","generation_step"],
+  "label_only":["measurements","trial","raw_quality","offspring","success","label_valid"],
+  "channels":{
+    "T1.gap_before":{"public":["geometry","design"],"masked":["gap","masks","image","stop"],"derived":["paths"]},
+    "T2.next":{"public":["geometry","design"],"masked":["suffix","masks","image","stop"],"derived":["paths"]},
+    "T3.efl_mm":{"public":["geometry","media"],"masked":["target","stop","image","masks","power"],"derived":[]},
+    "T3.rms_um":{"public":["geometry","media","sampling","merit"],"conditional":["stop","masks","image"],"derived":["paths","weights"]},
+    "T4.gap_response":{"public":["geometry","media","design"],"conditional":["masks","image","stop"],"derived":["paths"]},
+    "T5.gap_repair":{"public":["geometry","media","design"],"masked":["original","step","image","stop","masks"],"derived":["paths"]},
+    "T6.similarity":{"public":["geometry","media","sampling","merit"],"conditional":["stop","masks","image"],"derived":["paths","weights"]},
+    "T7.hit_xyz":{"public":["geometry","media","sampling"],"conditional":["stop","masks"],"masked":["image","future_hits"],"derived":["paths","launch"]},
+    "T8.worst_rms":{"public":["geometry","media","sampling","merit"],"conditional":["stop","masks","image"],"derived":["paths","weights"]},
+    "T9.split":{"public":["geometry","media","design"],"conditional":["stop","masks","image"],"masked":["child","optimized"],"derived":["paths"]}
+  }
+}
