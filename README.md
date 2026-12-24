@@ -87,6 +87,10 @@ The combination of population search and local optical refinement was inspired b
 
 Yao Gao, Qi Jiang, Shaohua Gao, Lei Sun, Kailun Yang and Kaiwei Wang. [Exploring Quasi-Global Solutions to Compound Lens Based Computational Imaging Systems](https://doi.org/10.1109/TCI.2025.3545357). *IEEE Transactions on Computational Imaging*, 11, 333–348 (2025). [BibTeX](REFERENCES.bib)
 
+## Contact
+
+For questions, feedback or research collaborations, email Xiangjiang Bao at [xekbao@gmail.com](mailto:xekbao@gmail.com).
+
 ## License
 
 [MIT](LICENSE) · Copyright (c) 2026 Xiangjiang Bao. Third-party dependencies and external glass catalogs have their own terms. See [NOTICE.md](NOTICE.md).
