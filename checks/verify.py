@@ -247,6 +247,7 @@ def exercise(w, tmp):
         print("CPU, MapleRay and catalog smoke test passed without optional packages.")
         return
     paths = export_ui(w, tmp, True)
+    assert w.side.form.isEnabled() and w.decisions.isEnabled() and w.debug_btn.isEnabled()
     assert w.show_folder.isVisible()
     print("Batch read-back verified")
     # Editing a lens must invalidate its physical key.
@@ -269,6 +270,19 @@ def exercise(w, tmp):
         assert "aperture stop" in str(e)
     else:
         raise AssertionError("Inconsistent iris metadata loaded.")
+    obj = json.loads(paths[0].read_bytes())
+    origin = obj["provenance"].setdefault("generator", {})
+    origin["request"] = {"sweep_point": {"value": "35 mm"}}
+    invalid.write_text(json.dumps(obj), encoding="utf8")
+    try:
+        open_training(invalid)
+    except ValueError as e:
+        assert "sweep metadata" in str(e)
+    else:
+        raise AssertionError("Unusable sweep metadata loaded.")
+    origin["request"] = None
+    invalid.write_text(json.dumps(obj), encoding="utf8")
+    assert open_training(invalid).passed
     try:
         export_training(first, HOME.parent/"dataset")
     except ValueError as e:

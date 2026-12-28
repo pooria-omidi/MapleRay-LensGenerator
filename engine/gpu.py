@@ -177,7 +177,7 @@ def steer(scheduler,table,mask,seed,propose):
     return cpu,glass
 
 
-def generate(kernel, scheduler, spec, mask, seed, table, propose):
+def generate(kernel, scheduler, spec, mask, seed, table, propose, annealing=None):
     """Use POWER steering for air-separated groups, then Iris DLS on CUDA."""
     if mask.count("A")>=2:
         pop,glass=steer(scheduler,table,mask,seed,propose)
@@ -189,7 +189,7 @@ def generate(kernel, scheduler, spec, mask, seed, table, propose):
     def cost(data):
         value=job.optimize(data,0)[:,0,d]
         return np.where(value>=0,value,np.inf)
-    slots, selected = refine(pop, glass, mask, seed, plan["shortlist"], cost)
+    slots, selected = refine(pop, glass, mask, seed, plan["shortlist"], cost, annealing)
     if not len(slots):
         return dict(slots=slots)
     trace=job.optimize(selected,plan["iterations"])
@@ -199,4 +199,4 @@ def generate(kernel, scheduler, spec, mask, seed, table, propose):
     five,shape=job.measure(selected,q,5)
     dense,_=job.measure(selected,q,21)
     return dict(slots=slots,selected=selected,glass=glass[slots],
-                shape=shape, five=five, dense=dense)
+                shape=shape, five=five, dense=dense, history=trace)

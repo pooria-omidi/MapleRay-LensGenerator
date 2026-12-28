@@ -12,7 +12,8 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 RUNTIME = HERE.parent / ".runtime"
 DLL = RUNTIME / {"win32":"lenscore.dll", "darwin":"liblenscore.dylib"}.get(sys.platform, "liblenscore.so")
-SOURCES = [HERE/"cpu.cpp", HERE/"mapleray.cpp"]
+SOURCES = [HERE/name for name in ("cpu.cpp", "mapleray.cpp", "vision.cpp",
+                                  "periscope.cpp", "anamorphic.cpp")]
 STAMP = DLL.with_suffix(".sha256")
 
 

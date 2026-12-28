@@ -6,11 +6,11 @@ The desktop launcher targets **64-bit Windows on x86-64** with Windows PowerShel
 
 | When | Download estimate | Local files | Purpose |
 | --- | ---: | --- | --- |
-| First desktop launch | ~200 MiB | `.runtime/`, `.venv/` | Python, GUI, numerical work, material import and C++ build |
+| First desktop launch | ~240 MiB | `.runtime/`, `.venv/` | Python, GUI, numerical work, material import and C++ build |
 | First NVIDIA search | ~70 MiB | `.runtime/nvrtc/` | Compile the local CUDA kernels for the installed GPU |
 | First training export | ~255 MiB | `.venv-model/` | Original CPU tensor writer and dataset reader |
 
-Allow about 1 GiB for the prepared desktop and 2.5 GiB with both optional environments. Installation temporarily needs more room for downloads and wheel extraction. The sizes are estimates for the tested Windows versions. Exports and imported glass libraries take additional space.
+Allow about 1.5 GiB for the prepared desktop and 3 GiB with both optional environments. Installation temporarily needs more room for downloads and wheel extraction. The sizes are estimates for the tested Windows versions. Exports and imported glass libraries take additional space.
 
 **Start Lens Generator.cmd** calls [bootstrap.ps1](engine/bootstrap.ps1) with a process-scoped execution policy, verifies both the downloaded uv wheel and extracted executable against pinned SHA-256 values, and requests a managed CPython 3.12. The tested interpreter was 3.12.16. The uv release determines available Python builds. See [uv's Python distribution documentation](https://docs.astral.sh/uv/concepts/python-versions/).
 
@@ -25,6 +25,7 @@ The readable list is [requirements.txt](requirements.txt). The launcher handles 
 | [uv](https://github.com/astral-sh/uv/blob/main/LICENSE-MIT) | 0.14.0 | Managed Python and environments. MIT or Apache-2.0 |
 | [CPython](https://docs.python.org/3.12/license.html) | 3.12 x64 | PSF terms and bundled third-party notices |
 | [NumPy](https://numpy.org/doc/2.2/license.html) | 2.2.6 | Numerical arrays, BSD-3-Clause. Check the wheel's additional BLAS, LAPACK and runtime notices |
+| [SciPy](https://github.com/scipy/scipy/blob/v1.15.2/LICENSE.txt) | 1.15.2 | CPU optimization for the application-specific lenses, BSD-3-Clause. The Windows wheel includes third-party notices in `scipy-1.15.2.dist-info/LICENSE.txt` |
 | [PySide6-Essentials](https://pypi.org/project/PySide6-Essentials/6.8.3/) and [shiboken6](https://pypi.org/project/shiboken6/6.8.3/) | 6.8.3 | QtCore, QtGui, QtWidgets and QtSvg. Wheel metadata offers LGPL-3.0-only, GPL-2.0-only or GPL-3.0-only. See [Qt licensing](NOTICE.md#qt-for-python) |
 | [openpyxl](https://pypi.org/project/openpyxl/3.1.5/) and [et-xmlfile](https://pypi.org/project/et-xmlfile/2.0.0/) | 3.1.5 and 2.0.0 | Excel input, MIT |
 | [defusedxml](https://pypi.org/project/defusedxml/0.7.1/) | 0.7.1 | Safer XML parsing, PSFL |

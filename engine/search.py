@@ -96,15 +96,15 @@ def work_grid(spec):
 class CPU:
     def __init__(self):
         lib = ct.CDLL(str(DLL))
-        self.run = lib.search_cpu
+        self.run = lib.search_cpu_history
         ptr = np.ctypeslib.ndpointer(dtype=np.float64, ndim=2, flags="C_CONTIGUOUS")
         self.run.argtypes = [ct.c_int, ct.c_int, ptr, ptr, ptr, *([ct.c_double]*4),
-                             ct.c_int, ct.c_int]
+                             ct.c_int, ct.c_int, ptr]
         self.run.restype = ct.c_int
         self.threads = min(8, max(1, (os.cpu_count() or 2)//2))
         self.name = f"CPU · {self.threads} threads"
 
-    def search(self, sch, spec, mask, seed, glass):
+    def search(self, sch, spec, mask, seed, glass, annealing):
         pop, ids, _ = propose(sch, glass, mask, seed)
         d = len(mask)
         grid = work_grid(spec)
@@ -113,22 +113,23 @@ class CPU:
             if rows.shape[1] != 5*d or grid.shape != (108, 4):
                 raise ValueError("Incompatible solver grid.")
             out = np.zeros((len(rows), 2*d+2))
+            history = np.zeros((len(rows), (steps+1)*(d+4)))
             status = self.run(len(rows), d, np.ascontiguousarray(rows), grid, out, spec["fno"],
                               math.radians(spec["halfField"]), spec["stop"], spec["efl"], steps,
-                              self.threads)
+                              self.threads, history)
             if status:
                 raise RuntimeError(f"CPU solver error {status}")
-            return out
+            return out, history.reshape(len(rows), steps+1, d+4)
 
         slots, selected = refine(pop, ids, mask, seed, sch.plan["shortlist"],
-                                 lambda rows: solve(rows)[:, 0])
+                                 lambda rows: solve(rows)[0][:, 0], annealing)
         if not len(slots):
             return
-        local = solve(selected, sch.plan["iterations"])
+        local, history = solve(selected, sch.plan["iterations"])
         for i in np.argsort(local[:, 0]):
             j = slots[i]
             if np.isfinite(local[i, 0]):
-                yield int(j), ids[j], selected[i, :4*d:4], local[i, 1:], None
+                yield int(j), ids[j], selected[i, :4*d:4], local[i, 1:], None, history[i]
 
 
 class GPU:
@@ -141,8 +142,8 @@ class GPU:
         self.name = self.kernel.name
         self.generate = generate
 
-    def search(self, sch, spec, mask, seed, glass):
-        data = self.generate(self.kernel, sch, spec, mask, seed, glass, propose)
+    def search(self, sch, spec, mask, seed, glass, annealing):
+        data = self.generate(self.kernel, sch, spec, mask, seed, glass, propose, annealing)
         if not len(data["slots"]):
             return
         worst, fraction = metrics(data["dense"])
@@ -151,7 +152,7 @@ class GPU:
             if fraction[i] < 1. or sparse_fraction[i] < 1.:
                 continue
             yield (int(data["slots"][i]), data["glass"][i], data["selected"][i, :4*len(mask):4],
-                   data["shape"][i], dict(dense_um=float(worst[i]), five_um=float(five[i])))
+                   data["shape"][i], dict(dense_um=float(worst[i]), five_um=float(five[i])), data['history'][i])
 
 
 class Search:
@@ -183,8 +184,10 @@ class Search:
         starts = 192 if self.device == "cpu" else 512
         sch = Scheduler(dict(starts=starts, shortlist=starts//16, iterations=42))
         results = []
-        for slot, ids, z, shape, audit in self.backend.search(sch, dict(spec, stop=encoded),
-                                                              mask, seed, self.glass):
+        rejections = {}
+        annealing = []
+        for slot, ids, z, shape, audit, history in self.backend.search(sch, dict(spec, stop=encoded),
+                                                              mask, seed, self.glass, annealing):
             lens = lens_from(dict(spec, stop=iris.get("distance_efl", 0)), mask, ids, z, shape, self.glass)
             if iris["position"] == "internal":
                 j = iris["after_surface"]
@@ -192,12 +195,15 @@ class Search:
                 stop = lens["stop"]
                 stop.update(position="internal", z=a["z"]+iris["fraction"]*(b["z"]-a["z"]))
                 stop["r"] *= abs(matrix(lens, 1, True)[0])
-            if geometry(lens):
+            reason = geometry(lens)
+            if reason:
+                rejections[reason] = rejections.get(reason, 0)+1
                 continue
             para = first(lens, spec)
             if para["bfl"] <= 0 or any(abs(para[k]/spec[k]-1) > 1e-8 for k in ("efl", "fno")):
+                rejections["first_order"] = rejections.get("first_order", 0)+1
                 continue
-            results.append(dict(spec=spec, final=lens, topology=mask, iris=iris, first=para,
+            results.append(dict(trajectory=history.tolist(), spec=spec, final=lens, topology=mask, iris=iris, first=para,
                                 waves_nm=WAVES,
                                 provenance=dict(device=self.device, hardware=self.backend.name,
                                                 seed=seed, slot=slot, starts=starts, iterations=sch.plan["iterations"],
@@ -208,7 +214,9 @@ class Search:
                                                 catalog_sha256=self.glass[0]["catalog"], request=req, gpu_audit=audit)))
             if len(results) == 12:
                 break
-        return {"candidates": results, "starts": starts}
+        if not results and not rejections:
+            rejections["empty_shortlist"] = 1
+        return {"candidates": results, "starts": starts, "rejections": rejections, "annealing": annealing}
 
 
 def emit(**msg):

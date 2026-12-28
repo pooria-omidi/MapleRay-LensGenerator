@@ -72,6 +72,9 @@ class LayoutView(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setAccessibleName("Optical layout. Wheel to zoom, drag to pan, double-click to fit.")
         self.result = None
+        self.section = 0
+        self.special = False
+        self.empty_text = "Preparing the optical layout…"
         self.wave = 1
         self.active = ""
         self.hover = ""
@@ -141,6 +144,10 @@ class LayoutView(QWidget):
         self.wavelength.setMenu(m)
         self.set_wave(1)
         foot.addWidget(self.wavelength)
+        self.section_pick = button("Section", role="tool", height=28, tip="Choose a physical section")
+        self.section_pick.setMinimumWidth(105)
+        self.section_pick.hide()
+        foot.addWidget(self.section_pick)
         foot.addStretch()
         layout.addLayout(foot)
 
@@ -150,19 +157,70 @@ class LayoutView(QWidget):
         self.update()
 
     def show_result(self, result, number=1):
+        from batch import Specialty
         self.result = result
+        self.shapes.clear()
         self.active = self.hover = ""
         self.name.setText(f"Lens {number:02d}")
+        self.special = isinstance(result, Specialty)
+        self.wavelength.setVisible(not self.special)
+        self.section_pick.setVisible(self.special)
+        for item in self.toggles.values():
+            item.setEnabled(True)
+        if self.special:
+            self.detail.setText(f" /   {result.mode.title}   ·   Seed {result.seed}")
+            self.detail.setToolTip(result.catalog_name)
+            menu = self.section_pick.menu()
+            if menu:
+                menu.deleteLater()
+            menu = QMenu(self.section_pick)
+            views = result.data["views"]
+            for i, view in enumerate(views):
+                menu.addAction(view["title"]).triggered.connect(lambda _, i=i: self.set_section(i))
+            self.section_pick.setMenu(menu)
+            self.section_pick.setEnabled(len(views)>1)
+            names = ("Axis", "+ Edge", "− Edge") if result.kind == "periscope" else ("Axis", "Mid", "Edge")
+            for b, name in zip(self.fields, names):
+                b.setText(" "+name)
+                b.show()
+                b.setChecked(True)
+            self.set_section(0)
+            return
         n = len(result.lens["glass"])
         name = result.catalog_name
         self.detail.setToolTip(f"{name}   ·   {result.lens['glass'][0]['catalog']}")
         if len(name) > 14:
             name = name[:13]+"…"
         self.detail.setText(f" /   {n} elements   ·   {result.groups} group{'s' if result.groups != 1 else ''}   ·   {name}")
+        if result.finite:
+            self.detail.setText(f" /   Finite · {result.spec['object_distance_mm']:g} mm   ·   {n} elements   ·   {result.groups} groups")
         for k, b in enumerate(self.fields):
-            b.setText(f" {result.spec['halfField']*k/2:g}°")
-            b.setVisible(bool(result.spec["halfField"]) or k == 0)
+            b.setText(" "+result.field_label(k/2))
+            b.setVisible(bool(result.span) or k == 0)
             b.setChecked(True)
+        self.fit()
+
+    def set_section(self, index):
+        self.section = index
+        title = self.result.data["views"][index]["title"]
+        self.section_pick.setToolTip(title)
+        self.section_pick.setText(self.section_pick.fontMetrics().elidedText(title, Qt.ElideRight, 191)
+                                  + ("   ▾" if self.section_pick.isEnabled() else ""))
+        self.section_pick.setFixedWidth(self.section_pick.fontMetrics().horizontalAdvance(self.section_pick.text())+24)
+        self.fit()
+
+    def clear(self, kind, message):
+        self.result = None
+        self.special = False
+        for item in self.toggles.values():
+            item.setEnabled(False)
+        self.name.setText(kind)
+        self.detail.clear()
+        self.active = self.hover = ""
+        self.shapes.clear()
+        self.empty_text = message
+        for b in (*self.fields, self.wavelength, self.section_pick):
+            b.hide()
         self.fit()
 
     def fit(self):
@@ -250,7 +308,11 @@ class LayoutView(QWidget):
         if not self.result:
             p.setFont(font(15))
             p.setPen(QColor("#d7e5fa"))
-            p.drawText(self.rect(), Qt.AlignCenter, "Preparing the optical layout…")
+            p.drawText(self.rect().adjusted(30, 50, -30, -50), Qt.AlignCenter|Qt.TextWordWrap, self.empty_text)
+            return
+        if self.special:
+            from scene import paint
+            paint(self, p)
             return
         data = self.result
         lens = data.lens
@@ -328,7 +390,7 @@ class LayoutView(QWidget):
                     # Extend or trim the same incident line to the left margin.
                     if pts[1].x() != pts[0].x():
                         fac = (18-pts[1].x())/(pts[0].x()-pts[1].x())
-                        pts[0] = pts[1]+max(0., fac)*(pts[0]-pts[1])
+                        pts[0] = pts[1]+max(0., min(1.,fac) if data.finite else fac)*(pts[0]-pts[1])
                     path = QPolygonF(pts)
                     p.setPen(pen(FIELD_COLORS[j], 3, 26))
                     p.drawPolyline(path)

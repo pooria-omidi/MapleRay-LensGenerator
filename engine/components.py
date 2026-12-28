@@ -31,7 +31,7 @@ def ready(name):
         return all((NVRTC/f).is_file() for f in ("nvrtc64_120_0.dll","nvrtc-builtins64_128.dll"))
     python = DESKTOP if name=="desktop" else MODEL
     site = python.parents[1]/"Lib/site-packages"
-    packages = ("numpy","PySide6","shiboken6","openpyxl","ziglang") if name=="desktop" else ("torch","numpy")
+    packages = ("numpy","scipy","PySide6","shiboken6","openpyxl","ziglang") if name=="desktop" else ("torch","numpy")
     return python.is_file() and all((site/p/"__init__.py").is_file() for p in packages)
 
 
@@ -68,7 +68,7 @@ def ensure(name):
         args.extend(["--target",STATE/"nvrtc"])
     run(*args)
     if name=="desktop":
-        run(program,"-I","-B","-c","import numpy,openpyxl,ziglang,defusedxml; from PySide6 import QtWidgets,QtSvg")
+        run(program,"-I","-B","-c","import numpy,openpyxl,ziglang,defusedxml; from scipy.optimize import least_squares; from PySide6 import QtWidgets,QtSvg")
     if name=="export":
         run(program,"-I","-B","-c","import torch,numpy; assert torch.version.cuda is None")
     (STATE/(name+".ready")).write_text(sha256(package_lock(name).read_bytes()).hexdigest()+"\n")

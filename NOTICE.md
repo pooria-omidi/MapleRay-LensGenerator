@@ -9,7 +9,8 @@ The [MIT License](LICENSE) covers this project's source code, documentation, syn
 | Location | Origin and scope |
 | --- | --- |
 | `app/`, launch scripts and `checks/` | Lens Generator desktop interface, material import, optical measurements, setup and tests |
-| [engine/mapleray.cpp](engine/mapleray.cpp) | Specialized spherical tracer adapted with the author's permission from MapleRay native revision `c508c92c4b3cc3f2e3b84f8acb0bc56d99b9f3c5`. It retains sequential intersections, Snell refraction, circular apertures and physical stop aiming for collimated input. |
+| [engine/mapleray.cpp](engine/mapleray.cpp) | Specialized spherical tracer adapted with the author's permission from MapleRay native revision `c508c92c4b3cc3f2e3b84f8acb0bc56d99b9f3c5`. It retains sequential intersections, Snell refraction, circular apertures and physical stop aiming. The desktop extension also accepts finite object coordinates. |
+| `engine/vision*`, `engine/periscope*`, `engine/anamorphic*`, `engine/design_api.py` and `engine/systems.py` | This project's finite, folded and cylindrical design routines, acceptance checks and render data. The launcher installs the separate SciPy dependency from a pinned wheel. See [dependencies](DEPENDENCIES.md) for its terms and bundled notices. |
 | `engine/iris.cu`, `engine/cuda_search.cu`, `engine/cpu.cpp` and Python search adapters | The author's optical structure generator, adapted from its Iris and POWER work on population proposals, optical scoring and damped least squares |
 | [engine/anneal.py](engine/anneal.py) | A new controller shared by the CPU and CUDA backends. See [search methods](docs/search.md) for the decision rule and research references. |
 | `training/` and `engine/train_export.py` | OpticalSmall-v3 feature generation, configuration, cache verification and the training data writer from the author's optical structure generator |

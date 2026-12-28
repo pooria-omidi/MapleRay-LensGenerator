@@ -147,7 +147,7 @@ Status aim(const Face* faces, int stop, int band, Transfer m,
 
 // Ray rows are [band, tan(field), pupil_x, pupil_y]. Output includes the
 // incident point, the stop, all refracting faces and the passive image plane.
-extern "C" LG_PUBLIC int trace_lens(
+static int bundles(bool finite,
     int count, int stop, const double* table, double launch_z, int nrays,
     const double* rays, double* paths, std::int32_t* fault) noexcept {
     if (!table || !rays || !paths || !fault || count<5 || count>18 ||
@@ -173,9 +173,16 @@ extern "C" LG_PUBLIC int trace_lens(
         const int band = static_cast<int>(u[0]);
         const double r = faces[stop].aperture;
         Ray ray;
-        const Status issue = aim(faces,stop,band,model[band],launch_z,u[1],{r*u[2],r*u[3]},ray);
-        if (issue!=valid) {
-            fault[0]=i; fault[1]=issue; return 2;
+        if (finite) {
+            // With the stop in front, the ray from the object point to a
+            // physical pupil sample is determined without Newton iteration.
+            if (stop != 0) return 1;
+            ray = {{0.,u[1],launch_z},unit({r*u[2],r*u[3]-u[1],-launch_z})};
+        } else {
+            const Status issue = aim(faces,stop,band,model[band],launch_z,u[1],{r*u[2],r*u[3]},ray);
+            if (issue!=valid) {
+                fault[0]=i; fault[1]=issue; return 2;
+            }
         }
         double* path = paths+3*i*(count+1);
         std::copy_n(ray.p.data(),3,path);
@@ -186,4 +193,17 @@ extern "C" LG_PUBLIC int trace_lens(
         }
     }
     return 0;
+}
+
+extern "C" LG_PUBLIC int trace_lens(
+    int count, int stop, const double* table, double z, int n,
+    const double* rays, double* paths, std::int32_t* fault) noexcept {
+    return bundles(false,count,stop,table,z,n,rays,paths,fault);
+}
+
+// Same ABI, second column is signed object height in mm.
+extern "C" LG_PUBLIC int trace_object(
+    int count, int stop, const double* table, double z, int n,
+    const double* rays, double* paths, std::int32_t* fault) noexcept {
+    return bundles(true,count,stop,table,z,n,rays,paths,fault);
 }

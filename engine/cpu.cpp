@@ -38,7 +38,7 @@ struct Job {
     }
 
     // Same curvature constraints, damping schedule and focus shift as the GPU solver.
-    void run(int steps, double *out) const {
+    void run(int steps, double *out, double *history) const {
         State a{};
         copy_n(base+4*d,d,a.x);
         copy_n(a.x,d,a.q);
@@ -48,7 +48,15 @@ struct Job {
         if (!isfinite(a.loss) || steps==0) return;
         double *r=a.res[d];
         copy_n(a.trial,M,r);
-        for (int iter=0; iter<steps; ++iter) {
+        for (int iter=0; iter<=steps; ++iter) {
+            // Same snapshot layout as cuda_search.cu.
+            copy_n(a.x,d,history);
+            history[d]=a.loss;
+            history[d+1]=a.calls;
+            history[d+2]=a.accepted;
+            history[d+3]=a.lambda;
+            if (iter==steps) break;
+            history+=d+4;
             for (int k=0; k<d; ++k) {
                 copy_n(a.x,d,a.q);
                 double delta=1.e-5;
@@ -72,6 +80,7 @@ struct Job {
                     a.loss=value;
                     copy_n(a.q,d,a.x);
                     copy_n(a.trial,M,r);
+                    a.accepted++;
                     a.lambda=fmax(a.lambda/3,1.e-10);
                     break;
                 }
@@ -94,15 +103,15 @@ struct Job {
 #else
 #define LG_PUBLIC __attribute__((visibility("default")))
 #endif
-extern "C" LG_PUBLIC int search_cpu(
+extern "C" LG_PUBLIC int search_cpu_history(
     int n,int d,const double *rows,const double *grid,double *out,
-    double fno,double angle,double stop,double L,int steps,int workers) {
-    if (d<3 || d>D || n<1 || workers<1 || steps<0 || steps>42 || !(fno>0 && L>0)) return 1;
+    double fno,double angle,double stop,double L,int steps,int workers,double *history) {
+    if (!history || d<3 || d>D || n<1 || workers<1 || steps<0 || steps>42 || !(fno>0 && L>0)) return 1;
     workers=min(n,min(workers,12));
     auto task=[=](int worker) {
         for (int i=worker; i<n; i+=workers) {
             Job job{rows+5*d*i,grid,d,fno,angle,stop,L};
-            job.run(steps,out+(2*d+2)*i);
+            job.run(steps,out+(2*d+2)*i,history+(steps+1)*(d+4)*i);
         }
     };
     vector<thread> pool;

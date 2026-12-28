@@ -47,7 +47,7 @@ def _shortlist(loss, glass, limit):
     return np.asarray((selected+repeats)[:limit], dtype=np.intp)
 
 
-def refine(initial, glass, mask, seed, limit, evaluate):
+def refine(initial, glass, mask, seed, limit, evaluate, history=None):
     """Return original row IDs and shortlisted seeds for damped least squares.
 
     A row contains vertex positions and indices, then d-1 free curvatures and
@@ -72,6 +72,13 @@ def refine(initial, glass, mask, seed, limit, evaluate):
 
     state = energy(active)
     minimum = state.copy()
+    def snapshot(step, moved):
+        if history is not None:
+            finite = np.isfinite(minimum)
+            best = float(minimum[finite].min()) if finite.any() else None
+            history.append(dict(round=step, feasible=int(finite.sum()), moves=int(moved),
+                                best_log_loss=best))
+    snapshot(0, 0)
     for step, heat in enumerate(np.geomspace(0.32, 0.018, ROUNDS)):
         proposal = active.copy()
         width = 0.22 * np.sqrt(heat)
@@ -91,6 +98,7 @@ def refine(initial, glass, mask, seed, limit, evaluate):
         np.minimum(minimum, candidate, out=minimum)
         np.copyto(active[:, free], proposal[:, free], where=advance[:, None])
         np.copyto(state, candidate, where=advance)
+        snapshot(step+1, advance.sum())
 
     slots = _shortlist(minimum, glass, limit)
     return slots, champion[slots]

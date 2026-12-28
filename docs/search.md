@@ -2,7 +2,9 @@
 
 [Quick start](../README.md) · [Optical checks](verification.md) · [Bibliography](../REFERENCES.bib)
 
-The search produces centered, spherical, infinite-conjugate prescriptions. A field angle defines a collimated incident bundle in air. All wavelengths and fields share one image plane for a given prescription. The search can vary this plane during refinement. The final measurement holds it fixed.
+The seed search produces centered, spherical, infinite-conjugate prescriptions. [Finite · Spherical](verification.md#finite-objects) adds refocusing, optional curvature refinement and finite-ray verification. A field angle defines a collimated incident bundle in air. All wavelengths and fields share one image plane for a given prescription. The search can vary this plane during refinement. The final measurement holds it fixed.
+
+This chapter covers the two spherical seed searches. The application-specific CPU methods are documented separately for [macro and telecentric imaging](vision.md), [folded telephoto](periscope.md) and [anamorphic projection](anamorphic.md).
 
 ## Population
 

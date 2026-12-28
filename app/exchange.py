@@ -107,10 +107,26 @@ def open_training(path):
         provenance = dict(device="import", seed=p["seed"], slot=p["proposal_slot"], split=p["split"],
                           batch=p["batch"], raw_index=p["raw_index"], source_id=obj["id"])
         if "generator" in p:
+            if not isinstance(p["generator"], dict):
+                raise ValueError("Invalid generator metadata.")
             provenance.update({k:p["generator"][k] for k in ("device", "run_seed", "request", "hardware",
                                "catalog_name", "catalog_protocol", "catalog_sha256", "demo_catalog", "starts", "iterations",
                                "annealing", "annealing_rounds")
                                if k in p["generator"]})
+        # Optional provenance is not covered by the physical key. Validate
+        # before changing the current batch or filling a sweep table.
+        request = provenance.get("request")
+        if request is None:
+            provenance.pop("request", None)
+        elif not isinstance(request, dict):
+            raise ValueError("Invalid generator request.")
+        elif request.get("sweep_point") is not None:
+            point = request["sweep_point"]
+            if (not isinstance(point, dict) or
+                    not all(isinstance(point.get(k),str) for k in ("label","unit")) or
+                    type(point.get("value")) not in (int, float) or
+                    not np.isfinite(float(point["value"]))):
+                raise ValueError("Invalid parameter sweep metadata.")
         rec = dict(spec=spec, final=lens, topology=p["mask"], iris=iris, first=actual,
                    waves_nm=design["waves_nm"], provenance=provenance)
         return measure(rec)

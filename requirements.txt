@@ -1,5 +1,6 @@
 # Windows x64, CPython 3.12. Use the launcher or the corresponding hashed file under locks/.
 numpy==2.2.6
+scipy==1.15.2
 PySide6-Essentials==6.8.3
 shiboken6==6.8.3
 openpyxl==3.1.5
