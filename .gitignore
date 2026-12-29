@@ -21,6 +21,15 @@ LensGenerator_????????_??????_??????/
 *.pt
 *.pth
 *.safetensors
+*.zmx
+*.zos
+*.zar
+*.zmf
+*.seq
+*.len
+*.opt
+*.step
+*.stp
 !examples/StudioGlass.csv
 
 # Local configuration and previews
