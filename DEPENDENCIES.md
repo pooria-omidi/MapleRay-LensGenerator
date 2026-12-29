@@ -2,6 +2,8 @@
 
 The desktop launcher targets **64-bit Windows on x86-64** with Windows PowerShell 5.1. Run from a writable folder. No system-wide package installation, registry edit or administrator access is part of the setup. Only the Windows path has been acceptance-tested.
 
+For a CPU setup on Linux or in a Claude Code cloud session, see [docs/cloud.md](docs/cloud.md).
+
 ## What gets installed
 
 | When | Download estimate | Local files | Purpose |
